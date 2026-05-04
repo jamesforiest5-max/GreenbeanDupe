@@ -1,0 +1,357 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+local AutoDupe = false
+local Cooldown = false
+local dupeTask = nil
+
+local function StartLoop()
+	AutoDupe = true
+	
+
+	local FirstTool = nil
+	repeat
+		task.wait(0.3)
+		FirstTool = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
+	until FirstTool or not AutoDupe
+
+	if not AutoDupe or not FirstTool then
+		AutoDupe = false
+		return
+	end
+
+	local ToolName = FirstTool.Name
+
+
+	if dupeTask == nil then
+		dupeTask = task.spawn(function()
+			while AutoDupe do
+				if not Cooldown then
+					Cooldown = true
+					local ToolId = nil
+
+
+					local Connection
+					Connection = ReplicatedStorage.MarketItems.ChildAdded:Connect(function(item)
+						if item.Name == ToolName then
+							local owner = item:WaitForChild("owner", 2)
+							if owner and owner.Value == LocalPlayer.Name then
+								ToolId = item:GetAttribute("SpecialId")
+							end
+						end
+					end)
+
+
+					task.defer(function()
+						pcall(function()
+							ReplicatedStorage.ListWeaponRemote:FireServer(ToolName, 999999)
+						end)
+					end)
+
+					task.wait(0.23)
+
+					task.defer(function()
+						pcall(function()
+							ReplicatedStorage.BackpackRemote:InvokeServer("Store", ToolName)
+						end)
+					end)
+
+					task.wait(2.3)
+
+					task.defer(function()
+						pcall(function()
+							if ToolId then
+								ReplicatedStorage.BuyItemRemote:FireServer(ToolName, "Remove", ToolId)
+							end
+						end)
+					end)
+
+					task.defer(function()
+						pcall(function()
+							ReplicatedStorage.BackpackRemote:InvokeServer("Grab", ToolName)
+						end)
+					end)
+
+					if Connection then
+						Connection:Disconnect()
+					end
+
+					Cooldown = false
+				end
+
+				task.wait(3)
+			end
+		end)
+	end
+end
+
+local function StopLoop()
+	AutoDupe = false
+	dupeTask = nil
+	Cooldown = false
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = LocalPlayer.PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(315, 195)
+Main.Position = UDim2.fromScale(0.5, 0.5)
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.BackgroundTransparency = 0.2
+Main.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Main.BorderSizePixel = 0
+Main.Parent = ScreenGui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 18)
+
+-- Add background image
+local BackgroundImage = Instance.new("ImageLabel")
+BackgroundImage.Size = UDim2.new(1, -10, 1, -10)
+BackgroundImage.Position = UDim2.new(0, 5, 0, 5)
+BackgroundImage.BackgroundTransparency = 1
+BackgroundImage.Image = "rbxassetid://1495221100647288852"
+BackgroundImage.ImageTransparency = 0.3
+BackgroundImage.ScaleType = Enum.ScaleType.Stretch
+BackgroundImage.ZIndex = 1
+Instance.new("UICorner", BackgroundImage).CornerRadius = UDim.new(0, 16)
+BackgroundImage.Parent = Main
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(77, 251, 16)
+Stroke.Thickness = 4
+Stroke.Parent = Main
+
+-- Add glow effect to main frame
+local Glow = Instance.new("Frame")
+Glow.Size = UDim2.new(1, 10, 1, 10)
+Glow.Position = UDim2.new(0, -5, 0, -5)
+Glow.BackgroundColor3 = Color3.fromRGB(77, 251, 16) -- Purple glow
+Glow.BackgroundTransparency = 0.8
+Glow.BorderSizePixel = 0
+Glow.ZIndex = 0
+Instance.new("UICorner", Glow).CornerRadius = UDim.new(0, 23)
+Glow.Parent = Main
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, -15, 0, 45)
+Header.Position = UDim2.new(0, 8, 0, 8)
+Header.BackgroundTransparency = 1
+Header.ZIndex = 2
+Header.Parent = Main
+
+
+local Title = Instance.new("TextLabel")
+Title.Text = "CertifiedHub AUTO DUPE"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.TextColor3 = Color3.fromRGB(255, 255, 255) -- White text
+Title.BackgroundTransparency = 1
+Title.Position = UDim2.new(0,0,0,3)
+Title.Size = UDim2.new(1,0,0,18)
+Title.TextXAlignment = Enum.TextXAlignment.Center
+Title.ZIndex = 2
+Title.Parent = Header
+
+local Subtitle = Instance.new("TextLabel")
+Subtitle.Text = "CertifiedHub | AUTO DUPE"
+Subtitle.Font = Enum.Font.Gotham
+Subtitle.TextSize = 13
+Subtitle.TextColor3 = Color3.fromRGB(255, 255, 255) -- White text
+Subtitle.BackgroundTransparency = 1
+Subtitle.Position = UDim2.new(0,0,0,21)
+Subtitle.Size = UDim2.new(1,0,0,15)
+Subtitle.TextXAlignment = Enum.TextXAlignment.Center
+Subtitle.ZIndex = 2
+Subtitle.Parent = Header
+
+local StatusBox = Instance.new("Frame")
+StatusBox.Size = UDim2.new(1,-15,0,41)
+StatusBox.Position = UDim2.new(0,8,0,60)
+StatusBox.BackgroundColor3 = Color3.fromRGB(15,15,15)
+StatusBox.ZIndex = 2
+StatusBox.Parent = Main
+Instance.new("UICorner", StatusBox).CornerRadius = UDim.new(0, 14)
+
+local Dot = Instance.new("Frame")
+Dot.Size = UDim2.fromOffset(8,8)
+Dot.Position = UDim2.new(0,11,0.5,-4)
+Dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Dot.ZIndex = 2
+Dot.Parent = StatusBox
+Instance.new("UICorner", Dot).CornerRadius = UDim.new(1,0)
+
+local StatusText = Instance.new("TextLabel")
+StatusText.Text = "\nReady to Duplicate"
+StatusText.Font = Enum.Font.Gotham
+StatusText.TextSize = 11
+StatusText.TextColor3 = Color3.fromRGB(255, 255, 255) -- White text
+StatusText.BackgroundTransparency = 1
+StatusText.Position = UDim2.new(0,26,0,0)
+StatusText.Size = UDim2.new(1,-68,1,0)
+StatusText.TextXAlignment = Enum.TextXAlignment.Left
+StatusText.TextYAlignment = Enum.TextYAlignment.Center
+StatusText.ZIndex = 2
+StatusText.Parent = StatusBox
+
+local Cash = Instance.new("TextLabel")
+Cash.Text = "♻️"
+Cash.Font = Enum.Font.GothamBold
+Cash.TextSize = 18
+Cash.TextColor3 = Color3.fromRGB(255, 255, 255) -- White text
+Cash.BackgroundTransparency = 1
+Cash.Size = UDim2.fromOffset(27,27)
+Cash.Position = UDim2.new(1,-33,0.5,-14)
+Cash.ZIndex = 2
+Cash.Parent = StatusBox
+
+local Instructions = Instance.new("TextLabel")
+Instructions.Text = "Hold a Gun In your Hands, Then Enable"
+Instructions.Font = Enum.Font.Gotham
+Instructions.TextSize = 13
+Instructions.TextColor3 = Color3.fromRGB(255, 255, 255) -- White text
+Instructions.BackgroundTransparency = 1
+Instructions.Position = UDim2.new(0,8,0,109)
+Instructions.Size = UDim2.new(1,-15,0,23)
+Instructions.TextXAlignment = Enum.TextXAlignment.Center
+Instructions.TextYAlignment = Enum.TextYAlignment.Center
+Instructions.ZIndex = 2
+Instructions.Parent = Main
+
+local Generate = Instance.new("TextButton")
+Generate.Size = UDim2.new(1,-15,0,42)
+Generate.Position = UDim2.new(0,8,1,-51)
+Generate.BackgroundColor3 = Color3.fromRGB(17, 17, 17)
+Generate.Text = "⚡  ON/OFF"
+Generate.Font = Enum.Font.GothamBold
+Generate.TextSize = 15
+Generate.TextColor3 = Color3.new(255, 255, 255)
+Generate.ZIndex = 2
+Generate.Parent = Main
+Instance.new("UICorner", Generate).CornerRadius = UDim.new(0, 16)
+
+local GenStroke = Instance.new("UIStroke")
+GenStroke.Color = Color3.fromRGB(15, 15, 15)
+GenStroke.Thickness = 2
+GenStroke.Parent = Generate
+
+Generate.MouseButton1Click:Connect(function()
+	if not AutoDupe then
+		Dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		StatusText.Text = "\nDuplicating..."
+		Generate.Text = "✔️ ON"
+		Generate.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+		Generate.TextColor3 = Color3.fromRGB(255, 255, 255)
+		GenStroke.Enabled = false
+		StartLoop()
+	else
+		Dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		StatusText.Text = "\nReady to Dupe"
+		Generate.Text = "✖️ OFF"
+		Generate.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+		Generate.TextColor3 = Color3.new(255, 255, 255)
+		GenStroke.Enabled = true
+		StopLoop()
+	end
+end)
+
+local dragging, dragStart, startPos
+
+Header.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = Main.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		Main.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+
+local BackgroundColor = Color3.fromRGB(28, 42, 63)
+local GlowColor = Color3.fromRGB(41, 204, 219)
+
+local function makeDraggable(guiElement)
+    local dragging2 = false
+    local dragStart2, startPos2
+
+    guiElement.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging2 = true
+            dragStart2 = input.Position
+            startPos2 = guiElement.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging2 = false
+                end
+            end)
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging2 and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart2
+            guiElement.Position = UDim2.new(
+                startPos2.X.Scale,
+                startPos2.X.Offset + delta.X,
+                startPos2.Y.Scale,
+                startPos2.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+local goal = {Transparency = 0.8}
+
+local heartbeatTweenToggle = TweenService:Create(toggleStroke, tweenInfo, goal)
+heartbeatTweenToggle:Play()
+
+
+toggleButton.MouseButton1Click:Connect(function()
+    Main.Visible = not Main.Visible
+end)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
+
+
+local DEFAULT_ICON = Mouse.Icon
+
+local function HasTool()
+    local char = Player.Character
+    return char and char:FindFirstChildOfClass("Tool") ~= nil
+end
+
+RunService.RenderStepped:Connect(function()
+    if HasTool() then
+        UserInputService.MouseIconEnabled = true
+        Mouse.Icon = DEFAULT_ICON
+    end
